@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12231d">
+  <title>Stockwise — Inventory</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-lockup">
+        <div class="logo">S</div>
+        <div><div class="brand-name">Stockwise</div><div class="brand-caption">Inventory control</div></div>
+      </div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-button active admin-only" data-view="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
+        <button class="nav-button admin-only" data-view="inventory"><span class="nav-icon">▤</span>Inventory</button>
+        <button class="nav-button coordinator-only" data-view="add-item"><span class="nav-icon">＋</span>Invoice QR</button>
+        <button class="nav-button stores-only" data-view="store-out"><span class="nav-icon">⇄</span>Stock IN / OUT</button>
+        <button class="nav-button admin-only" data-view="admin"><span class="nav-icon">⚙</span>Admin panel</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-note">Demo mode · Data saved in this browser</div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb">Workspace <span aria-hidden="true"> / </span> <strong id="crumb">Dashboard</strong></div>
+        <div class="top-actions">
+          <span class="demo-pill">DEMO MODE</span>
+          <select class="role-select" id="role-select" aria-label="Choose demo role">
+            <option value="coordinator">Sales Coordinator</option>
+            <option value="stores">Stores</option>
+            <option value="admin">Admin</option>
+          </select>
+          <div class="avatar" id="avatar">SC</div>
+        </div>
+      </header>
+      <div class="content">
+        <section class="view" id="view-dashboard">
+          <div class="page-heading">
+            <div><h1>Good day 👋</h1><p class="subtitle">Here's what's happening with your stock today.</p></div>
+            <button class="button button-primary admin-only" data-go="inventory">View inventory</button>
+          </div>
+          <div class="stats-grid" id="stats"></div>
+          <div class="overview-grid">
+            <section class="panel">
+              <div class="panel-head"><div><h2 class="panel-title">Stock by brand</h2><p class="panel-caption">Available quantities across your brands</p></div></div>
+              <div class="brand-chart" id="brand-chart"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><div><h2 class="panel-title">Recent activity</h2><p class="panel-caption">Latest inventory movements</p></div></div>
+              <div class="activity-list" id="activity-list"></div>
+            </section>
+          </div>
+          <section class="table-panel">
+            <div class="table-heading"><div><h2 class="panel-title">Low stock items</h2><p class="panel-caption">Items with 10 or fewer units available</p></div><button class="button button-secondary" data-go="inventory">View inventory →</button></div>
+            <div class="table-scroll"><table><thead><tr><th>Item</th><th>Brand</th><th>Available</th><th>SKU</th><th>Updated</th></tr></thead><tbody id="low-stock-body"></tbody></table></div>
+          </section>
+        </section>
+
+        <section class="view" id="view-inventory" hidden>
+          <div class="page-heading"><div><h1>Inventory</h1><p class="subtitle">Browse the Excel item catalogue and check current stock.</p></div></div>
+          <div class="role-banner">Stores records stock IN and OUT by scanning a QR code or entering the item code.</div>
+          <section class="table-panel">
+            <div class="table-heading"><div><h2 class="panel-title">All items</h2><p class="panel-caption" id="inventory-count"></p></div><div class="table-tools"><input id="inventory-search" class="search-input" type="search" placeholder="Search items or SKU…" aria-label="Search inventory"><select id="brand-filter" class="filter-select" aria-label="Filter by brand"></select></div></div>
+            <div class="table-scroll"><table><thead><tr><th>Item</th><th>Brand</th><th>Available</th><th>SKU</th><th>Last updated</th><th>QR</th></tr></thead><tbody id="inventory-body"></tbody></table></div>
+          </section>
+        </section>
+
+        <section class="view" id="view-add-item" hidden>
+          <div class="page-heading"><div><h1>Invoice QR labels</h1><p class="subtitle">Select items from the Excel catalogue, enter quantities and print QR labels.</p></div></div>
+          <div class="section-grid">
+            <section class="panel">
+              <div class="panel-head"><div><h2 class="panel-title">Add invoice item</h2><p class="panel-caption">Only items from the imported Excel catalogue can be selected.</p></div></div>
+              <form id="invoice-item-form">
+                <div class="form-grid">
+                  <div class="field full"><label for="catalog-item">Find item by code or description</label><div class="catalog-search"><input id="catalog-item" class="field-input" type="search" placeholder="Type item code or name…" autocomplete="off" aria-controls="catalog-results" aria-expanded="false" aria-autocomplete="list" required><div class="catalog-results" id="catalog-results" role="listbox" hidden></div></div><div class="catalog-selection" id="selected-catalog-preview" hidden><div><div class="catalog-selection-name" id="selected-catalog-name"></div><div class="catalog-selection-code" id="selected-catalog-code"></div></div><div class="catalog-selection-qty" id="selected-catalog-qty"></div></div><div class="catalog-hint" id="catalog-count"></div></div>
+                  <div class="field"><label for="invoice-qty">Quantity</label><input id="invoice-qty" class="field-input" type="number" min="1" step="1" placeholder="Enter quantity" required></div>
+                  <div class="field" style="align-self:end"><button class="button button-secondary" type="submit">＋ Add to invoice</button></div>
+                </div>
+              </form>
+              <div class="table-scroll invoice-table"><table><thead><tr><th>Item</th><th>Code</th><th>Qty</th><th></th></tr></thead><tbody id="invoice-body"></tbody></table></div>
+              <div class="form-actions"><button class="button button-primary" id="generate-invoice-qrs" type="button" disabled>Generate &amp; print QR</button></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><div><h2 class="panel-title">Sales Coordinator</h2><p class="panel-caption">Create QR labels from the approved item list.</p></div></div>
+              <div class="activity-list">
+                <div class="activity-item"><div class="activity-mark">1</div><div class="activity-copy"><strong>Choose an item</strong><br>Search by item code or description from the Excel list.</div></div>
+                <div class="activity-item"><div class="activity-mark">2</div><div class="activity-copy"><strong>Enter invoice quantity</strong><br>Add multiple items and quantities to the print list.</div></div>
+                <div class="activity-item"><div class="activity-mark">3</div><div class="activity-copy"><strong>Generate and print QR labels</strong><br>Each label contains the item code and its quantity.</div></div>
+                <div class="activity-item"><div class="activity-mark">4</div><div class="activity-copy"><strong>Stock is not changed here</strong><br>Stores uses IN / OUT to update on-hand quantities.</div></div>
+              </div>
+              <div class="notice">Invoice quantity is for the printed label only. It does not change stock on hand.</div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="view-store-out" hidden>
+          <div class="page-heading"><div><h1>Store stock IN / OUT</h1><p class="subtitle">Enter or scan an item code, then receive or issue stock.</p></div></div>
+          <div class="section-grid">
+            <section class="panel scan-card">
+              <div class="panel-head"><div style="text-align:left"><h2 class="panel-title">Find item</h2><p class="panel-caption">Allow camera access, or enter the Excel item code manually.</p></div></div>
+              <div class="scan-illustration" id="scan-area"><div class="scan-placeholder"><span class="scan-symbol">⌗</span>Camera preview appears here when scanning starts</div></div>
+              <button class="button button-primary" id="start-scan" type="button">Start camera scanner</button>
+              <button class="button button-secondary" id="stop-scan" type="button" hidden>Stop scanner</button>
+              <div class="scan-form"><input class="field-input" id="manual-sku" type="text" placeholder="Enter item code or scan QR"><button class="button button-secondary" id="find-item" type="button">Find item</button></div>
+              <div id="scan-result" aria-live="polite"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><div><h2 class="panel-title">Record stock movement</h2><p class="panel-caption">IN adds to the current balance; OUT subtracts from it.</p></div></div>
+              <div id="selected-item" class="empty-state">Scan a QR code or find an item to continue.</div>
+              <form id="issue-form" hidden>
+                <div class="role-banner" id="selected-item-label"></div>
+                <div class="form-grid">
+                  <div class="field"><label for="movement-type">Movement</label><select id="movement-type" class="field-input"><option value="in">IN · Receive stock</option><option value="out">OUT · Issue stock</option></select></div>
+                  <div class="field"><label for="issue-qty">Quantity</label><input id="issue-qty" class="field-input" type="number" min="1" step="1" required></div>
+                </div>
+                <div class="form-actions"><button class="button button-primary" type="submit">Confirm stock IN</button></div>
+              </form>
+              <div class="notice">Stock IN adds the entered amount to the current quantity. Stock OUT is blocked if it exceeds available stock.</div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="view-admin" hidden>
+          <div class="page-heading"><div><h1>Admin panel</h1><p class="subtitle">Review the imported item catalogue and demo setup.</p></div></div>
+          <div class="role-banner">Demo role selector is for testing screens only. A production deployment needs secure sign-in and server-side permissions.</div>
+          <div class="section-grid">
+            <section class="panel">
+              <div class="panel-head"><div><h2 class="panel-title">Excel item catalogue</h2><p class="panel-caption">Imported from items.xlsx</p></div></div>
+              <div class="stat-value" id="admin-catalog-count">—</div>
+              <div class="stat-foot">items · demo stock quantities randomized once</div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><div><h2 class="panel-title">Demo data</h2><p class="panel-caption">Reset to the demo starting stock.</p></div></div>
+              <p style="color:var(--muted);font-size:12px">Restore the saved random starting quantities and clear activity while keeping the Excel catalogue.</p>
+              <button class="button button-danger" id="reset-demo" type="button">Reset demo data</button>
+              <div class="notice">For real use across multiple devices, this demo needs a shared database and secure user accounts.</div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div id="modal-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+  <script src="./item-catalog.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
